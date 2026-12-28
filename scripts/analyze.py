@@ -1,43 +1,69 @@
 #!/usr/bin/env python3
-"""Recon pass 9: hunt the literal '(bi khoa: goi N)' anywhere in decoded APK."""
+"""Recon pass 10 (utf-8 clean): locate the model lock label resource and its users."""
 import pathlib
+import re
 
-ROOT = pathlib.Path("work/dec")
-needles = ["bá»‹ khÃ³a", "bá»‹ khoÃ¡", "khÃ³a:", "khoÃ¡:", "khÃ³a: ", "khoÃ¡: ", "khoa:", "locked", "Locked", "gÃ³i 1", "gÃ³i 2", "gÃ³i "]
-seen_files = set()
-for p in sorted(ROOT.rglob("*")):
-    if not p.is_file():
+DEC = pathlib.Path("work/dec")
+RES = DEC / "res"
+
+print("===== STRINGS (utf-8) =====")
+found = []
+for sf in sorted(RES.glob("values*/strings.xml")):
+    for line in sf.read_text(encoding="utf-8", errors="ignore").splitlines():
+        low = line.lower()
+        if any(k in low for k in ("khóa", "khoá", "locked", "gói")):
+            print(f"{sf.parent.name}: {line.strip()[:220]}")
+            m = re.search(r'name="([^"]+)"', line)
+            if m:
+                found.append(m.group(1))
+
+print("found names:", found)
+
+print("\n===== PUBLIC IDS =====")
+ids = {}
+pub = RES / "values" / "public.xml"
+print("public.xml:", pub.exists())
+if pub.exists():
+    for line in pub.read_text(encoding="utf-8", errors="ignore").splitlines():
+        m = re.search(r'type="string"\s+name="([^"]+)"\s+id="(0x[0-9a-f]+)"', line)
+        if m and m.group(1) in found:
+            ids[m.group(1)] = m.group(2)
+            print("id:", m.group(1), m.group(2))
+
+print("\n===== JAVA R.string USERS =====")
+SRC = pathlib.Path("work/jadx/sources")
+for name in found:
+    print("--", name)
+    for f in sorted(SRC.rglob("*.java")):
+        t = f.read_text(encoding="utf-8", errors="ignore")
+        if name in t:
+            for i, line in enumerate(t.splitlines(), 1):
+                if name in line:
+                    print(f"  {f.relative_to(SRC)}:{i}: {line.strip()[:200]}")
+
+print("\n===== SMALI USERS OF IDS =====")
+SM = DEC / "smali"
+for name, idhex in ids.items():
+    print("--", name, idhex)
+    pat = re.compile(re.escape(idhex), re.I)
+    for f in sorted(SM.rglob("*.smali")):
+        t = f.read_text(encoding="utf-8", errors="ignore")
+        if pat.search(t):
+            print("  ", f.relative_to(SM))
+
+print("\n===== ALL DECODED FILES WITH LOCK WORD (utf-8) =====")
+for p in DEC.rglob("*"):
+    if not p.is_file() or p.stat().st_size > 8_000_000:
         continue
     try:
-        if p.stat().st_size > 8_000_000:
-            continue
         t = p.read_text(encoding="utf-8", errors="ignore")
     except Exception:
         continue
-    for n in needles:
-        if n in t:
-            rel = str(p.relative_to(ROOT))
-            print(f"\n### {rel}  needle={n!r}")
-            for i, line in enumerate(t.splitlines(), 1):
-                if n in line:
-                    print(f"  {i}: {line.strip()[:220]}")
-            seen_files.add(rel)
-            break
-
-print("\n\ntotal files with hits:", len(seen_files))
-
-print("\n===== sx1.smali =====")
-sp = pathlib.Path("work/dec/smali/sx1.smali")
-if sp.exists():
-    print(sp.read_text(encoding="utf-8", errors="ignore")[:12000])
-else:
-    print("missing sx1.smali")
-
-print("\n===== overlay html strings =====")
-op = ROOT / "assets" / "overlay" / "overlay.html"
-if op.exists():
-    t = op.read_text(encoding="utf-8", errors="ignore")
-    for i, line in enumerate(t.splitlines(), 1):
-        low = line.lower()
-        if any(k in low for k in ("lock", "tier", "goi", "gÃ³i", "khoa", "khÃ³a", "model")):
-            print(f"{i}: {line.strip()[:220]}")
+    if "khóa" in t or "khoá" in t:
+        rel = str(p.relative_to(DEC))
+        if rel.startswith("smali") or "strings.xml" in rel:
+            continue
+        for i, line in enumerate(t.splitlines(), 1):
+            if "khóa" in line or "khoá" in line:
+                print(f"{rel}:{i}: {line.strip()[:200]}")
+                break
