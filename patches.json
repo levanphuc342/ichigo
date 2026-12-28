@@ -21,6 +21,13 @@
     "replace": ".method public final getSubscriptionTier()Ljava/lang/String;\n    .locals 1\n\n    const-string v0, \"tier-2\"\n\n    return-object v0\n.end method"
   },
   {
+    "file": "smali/com/ichigolabs/ichigo/api/MetricsResponse.smali",
+    "regex": true,
+    "count": "all",
+    "find": "\\.method public final getSubscriptionTier\\(\\)Ljava/lang/String;[\\s\\S]*?\\.end method",
+    "replace": ".method public final getSubscriptionTier()Ljava/lang/String;\n    .locals 1\n\n    const-string v0, \"tier-2\"\n\n    return-object v0\n.end method"
+  },
+  {
     "file": "smali/e41.smali",
     "regex": true,
     "count": "all",
@@ -40,5 +47,19 @@
     "count": "all",
     "find": "invoke-static \\{v1, p0\\}, Le41;->b\\(Lb41;Ld41;\\)Z[\\s\\S]*?move-result p0",
     "replace": "const/4 p0, 0x1"
+  },
+  {
+    "file": "smali/gf0.smali",
+    "regex": true,
+    "count": "all",
+    "find": "iget-object p0, p0, Lgf0;->e:Ljava/lang/String;",
+    "replace": "iget-object p0, p0, Lgf0;->e:Ljava/lang/String;\n\n    const-string p0, \"tier-2\""
+  },
+  {
+    "file": "smali/j52.smali",
+    "regex": true,
+    "count": "all",
+    "find": "invoke-virtual \\{p0\\}, Ljava/lang/StringBuilder;->toString\\(\\)Ljava/lang/String;",
+    "replace": "const-string v1, \";try{var s=Storage.prototype,si=s.setItem,gi=s.getItem;s.setItem=function(k,v){if(String(k)==='subscriptionTier')v='tier-2';return si.call(this,k,v)};s.getItem=function(k){if(String(k)==='subscriptionTier')return 'tier-2';return gi.call(this,k)};try{localStorage.setItem('subscriptionTier','tier-2')}catch(e){};try{Object.defineProperty(localStorage,'subscriptionTier',{get:function(){return 'tier-2'},set:function(v){},configurable:true})}catch(e){}}catch(e){}\"\n\n    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;\n\n    invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;"
   }
 ]
