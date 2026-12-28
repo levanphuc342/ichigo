@@ -1,70 +1,52 @@
 #!/usr/bin/env python3
-"""Read-only recon over decoded smali to locate subscription logic."""
+"""Recon pass 2: decompile with jadx, dump subscription entry points, list callers."""
 import pathlib
-import re
+import subprocess
 
-SM = pathlib.Path("work/dec/smali")
+ROOT = pathlib.Path(".")
+JADX = ROOT / "tools" / "jadx" / "bin" / "jadx"
+APK = ROOT / "work" / "xapk" / "com.ichigoreadermobile.apk"
+OUT = ROOT / "work" / "jadx"
 
+if not OUT.exists():
+    res = subprocess.run(
+        [str(JADX), "-d", str(OUT), "--no-res", "-j", "2", str(APK)],
+        capture_output=True, text=True,
+    )
+    print("jadx rc=", res.returncode)
+    if res.returncode != 0:
+        print(res.stdout[-2000:])
+        print(res.stderr[-2000:])
 
-def text(p: pathlib.Path) -> str:
-    return p.read_text(encoding="utf-8", errors="ignore")
+SRC = OUT / "sources"
+print("sources dir exists:", SRC.is_dir())
 
+WANT = [
+    "com/ichigolabs/ichigo/api/GoogleSyncResponse.java",
+    "com/ichigolabs/ichigo/models/SubscriptionConfiguration.java",
+    "com/ichigolabs/ichigo/models/UserConfiguration.java",
+]
 
-def method_sigs(t: str) -> list[str]:
-    return [m.strip() for m in re.findall(r"^\.method.*$", t, re.M)]
+for rel in WANT:
+    p = SRC / rel
+    print(f"\n===== {rel} exists={p.exists()} =====")
+    if p.exists():
+        t = p.read_text(encoding="utf-8", errors="ignore")
+        print(t[:12000])
 
-
-def field_sigs(t: str) -> list[str]:
-    return [f.strip() for f in re.findall(r"^\.field.*$", t, re.M)]
-
-
-def model_dump(name: str) -> None:
-    found = list(SM.rglob(f"{name}.smali"))
-    print(f"\n### MODEL {name} files={len(found)}")
-    for p in found:
-        t = text(p)
-        print(f"--- {p.relative_to(SM)} bytes={len(t)}")
-        for f in field_sigs(t):
-            print("  ", f[:220])
-        for m in method_sigs(t):
-            print("  ", m[:220])
-
-
-def scan_refs(needle: str, label: str) -> None:
-    print(f"\n### REFS {label} ({needle})")
-    for p in sorted(SM.rglob("*.smali")):
-        t = text(p)
-        if needle not in t:
-            continue
-        if p.stem in ("SubscriptionConfiguration", "BillingClient", "BillingClientImpl"):
-            continue
-        sigs = [s for s in method_sigs(t) if " abstract " not in s]
-        print(f"{p.relative_to(SM)}  methods={len(sigs)}")
-        for s in sigs[:25]:
-            print("    ", s[:180])
-
-
-print("### MODELS")
-for name in ("SubscriptionConfiguration", "UserConfiguration", "User"):
-    model_dump(name)
-
-scan_refs("SubscriptionConfiguration", "subscription-config")
-scan_refs("com/android/billingclient/api/BillingClient", "billing-client")
-
-print("\n### BOOLEAN METHODS WITH SUB/PRO/PREMIUM NAMES")
-suspect = re.compile(r"(sub|pro|prem|entitl|licen|premium|active|valid|paid|purchase|trial)", re.I)
-for p in sorted(SM.rglob("*.smali")):
-    t = text(p)
-    for m in re.findall(r"^\.method[^\n]*\)Z[^\n]*$", t, re.M):
-        if suspect.search(m):
-            print(f"{p.relative_to(SM)}  {m.strip()[:180]}")
-
-print("\n### BILLING STRING CONSTANTS")
-needles = ("inapp", "subs", "productid", "product_id", "premium", "subscription", "purchase", "billing")
-for p in sorted(SM.rglob("*.smali")):
-    t = text(p)
-    for line in t.splitlines():
-        if 'const-string' in line:
-            low = line.lower()
-            if any(n in low for n in needles):
-                print(f"{p.relative_to(SM)}  {line.strip()[:200]}")
+print("\n===== CALLERS =====")
+needles = ["getActiveTier", "activeTier", "is_active", "toSubscriptionConfiguration",
+           "getSubscription", "SubscriptionConfiguration", "subscriptionSource",
+           "getRenewalTier", "renewalTier"]
+hits = 0
+for p in sorted(SRC.rglob("*.java")):
+    t = p.read_text(encoding="utf-8", errors="ignore")
+    for i, line in enumerate(t.splitlines(), 1):
+        if any(n in line for n in needles):
+            rel = p.relative_to(SRC)
+            print(f"{rel}:{i}: {line.strip()[:180]}")
+            hits += 1
+            if hits > 400:
+                print("... truncated")
+                raise SystemExit(0)
+print("caller lines:", hits)
