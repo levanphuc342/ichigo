@@ -2,11 +2,28 @@
 """Recon pass 12: find where the model picker decides a model is locked."""
 import pathlib
 import re
+import subprocess
 
 ROOT = pathlib.Path(".")
 DEC = ROOT / "work" / "dec"
 VI = ROOT / "work" / "dec_vi"
 SRC = ROOT / "work" / "jadx" / "sources"
+
+if not (VI / "res" / "values-vi" / "strings.xml").exists():
+    res = subprocess.run(
+        ["java", "-jar", "tools/apktool.jar", "d", "-f",
+         "work/xapk/config.vi.apk", "-o", str(VI)],
+        capture_output=True, text=True,
+    )
+    print("decode vi rc=", res.returncode)
+
+if not SRC.is_dir():
+    res = subprocess.run(
+        ["tools/jadx/bin/jadx", "-d", "work/jadx", "--no-res", "-j", "2",
+         "work/xapk/com.ichigoreadermobile.apk"],
+        capture_output=True, text=True,
+    )
+    print("jadx rc=", res.returncode)
 
 print("===== BASE STRINGS: lock / tier / model =====")
 for line in (DEC / "res" / "values" / "strings.xml").read_text(encoding="utf-8", errors="ignore").splitlines():
@@ -16,7 +33,11 @@ for line in (DEC / "res" / "values" / "strings.xml").read_text(encoding="utf-8",
 
 print("\n===== VI STRINGS: bi khoa / goi =====")
 vi_hits = []
-for line in (VI / "res" / "values-vi" / "strings.xml").read_text(encoding="utf-8", errors="ignore").splitlines():
+vi_file = VI / "res" / "values-vi" / "strings.xml"
+if not vi_file.exists():
+    vi_file = next(VI.rglob("strings.xml"), None)
+print("vi_file:", vi_file)
+for line in (vi_file.read_text(encoding="utf-8", errors="ignore").splitlines() if vi_file else []):
     low = line.lower()
     if any(k in low for k in ("kh\u00f3a", "kho\u00e1", "b\u1ecb", "g\u00f3i")):
         print(" ", line.strip()[:240])
