@@ -24,13 +24,15 @@ jobs:
         uses: actions/cache@v4
         with:
           path: tools
-          key: tools-apktool-2.9.3-jadx-1.5.1
+          key: tools-apktool-2.9.3-jadx-1.5.1-uber-1.3.0
 
       - name: Fetch tools
         run: |
           mkdir -p tools
           [ -f tools/apktool.jar ] || curl -fsSL -o tools/apktool.jar \
             https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar
+          [ -f tools/uber-apk-signer.jar ] || curl -fsSL -o tools/uber-apk-signer.jar \
+            https://github.com/patrickfav/uber-apk-signer/releases/download/v1.3.0/uber-apk-signer-1.3.0.jar
           if [ ! -x tools/jadx/bin/jadx ]; then
             curl -fsSL -o tools/jadx.zip \
               https://github.com/skylot/jadx/releases/download/v1.5.1/jadx-1.5.1.zip
@@ -62,5 +64,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: patched-apk
-          path: output/*.apk
+          path: |
+            output/*.apk
+            tmp/ichigo-patched.xapk
           if-no-files-found: error
