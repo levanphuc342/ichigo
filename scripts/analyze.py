@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Recon pass 30: upload-limit flow, upload init/complete response shapes, quota state."""
+"""Recon pass 31: jn()/ur() identity, upload/init request+response, quota reducer fields."""
 import ssl
 import urllib.request
 
@@ -9,7 +9,7 @@ req = urllib.request.Request("https://ichigo.moe/public/assets/index-58ca2770.js
 js = urllib.request.urlopen(req, timeout=40, context=ctx).read().decode("utf-8", errors="ignore")
 print("JS LEN", len(js), flush=True)
 
-def near(term, before=900, after=2600, limit=6):
+def near(term, before=700, after=1800, limit=5):
     print(f"\n===== '{term}' =====", flush=True)
     start = 0
     n = 0
@@ -22,5 +22,5 @@ def near(term, before=900, after=2600, limit=6):
         start = p + len(term)
         n += 1
 
-for term in ["pC()", "pC(", "uploadLimitResetMinutes", "remainingUploadLimit", "upload/init", "/complete", "coolOffStartEpoch", "credits", "remaining"]:
-    near(term, 600, 1600, 8)
+for term in ["function jn", "function ur", "clientUuid", "SET_REMAINING_UPLOAD_LIMIT", "uploadLimitResetMinutes:", "remainingUploadLimit:", "uploadLimitRevision", "useV2"]:
+    near(term, 600, 1400, 6)
