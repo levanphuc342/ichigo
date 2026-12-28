@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Recon pass 28: inspect eu/g_/p_ lock helpers + eC/current user fetch and endpoints."""
+"""Recon pass 29: web quota/credits/upload-limit logic and endpoints for freeshop."""
 import re
 import ssl
 import urllib.request
@@ -10,23 +10,27 @@ req = urllib.request.Request("https://ichigo.moe/public/assets/index-58ca2770.js
 js = urllib.request.urlopen(req, timeout=40, context=ctx).read().decode("utf-8", errors="ignore")
 print("JS LEN", len(js), flush=True)
 
-def near(term, before=600, after=1800):
-    p = js.find(term)
-    print(f"\n===== '{term}' @ {p} =====", flush=True)
-    if p >= 0:
+def show_terms(term, before=350, after=900, limit=15):
+    print(f"\n===== TERM {term!r} =====", flush=True)
+    start = 0
+    n = 0
+    while True:
+        p = js.find(term, start)
+        if p < 0 or n >= limit:
+            break
+        print(f"--- @{p}", flush=True)
         print(js[max(0, p-before):p+after], flush=True)
+        start = p + len(term)
+        n += 1
+    print(f"(shown {n})", flush=True)
 
-# definitions likely around model dropdown helpers, near offset 618000..623000
-print("\n===== slice 617500..623500 =====", flush=True)
-print(js[617500:623500], flush=True)
+for term in ["remainingUploadLimit", "uploadLimit", "SET_REMAINING_UPLOAD_LIMIT", "uploadLimitResetMinutes", "remainingLimit", "outOfTranslations", "429", "rateLimit", "getUploadLimit", "pC="]:
+    show_terms(term, 300, 900, 12)
 
-for term in ["eu=", "function eu(", "eu=(", "g_=", "function g_(", "p_=", "function p_( ", "function eC", "async function eC", 'user"?', "currentUser", "refresh"]:
-    if term == "refresh":
-        continue
-    near(term, 500, 1800)
-
-print("\n===== ALL '/auth' or '/metrics' endpoint occurrences =====", flush=True)
-for m in re.finditer(r'["\'`]([^"\'`]*(?:/auth|/metrics|/user|/me)[^"\'`]*)["\'`]', js):
-    s = m.group(1)
-    if len(s) < 160:
-        print(f"@{m.start()}: {s}", flush=True)
+print("\n===== API paths in JS =====", flush=True)
+paths = sorted(set(re.findall(r'`\$\{Q\}([^`]+)`', js)))
+for p in paths:
+    print(p, flush=True)
+print("\n-- other /translate paths --", flush=True)
+for m in sorted(set(re.findall(r'["\'`](/[a-zA-Z0-9_\-/]*(?:translate|upload|limit|quota|credit|usage)[a-zA-Z0-9_\-/]*)["\'`]', js))):
+    print(m, flush=True)
