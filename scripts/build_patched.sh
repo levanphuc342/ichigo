@@ -31,11 +31,15 @@ java -jar tools/uber-apk-signer.jar \
   --out output \
   --allowResign
 
-for f in output/*-signed.apk; do
+shopt -s nullglob
+for f in output/*.apk; do
   base=$(basename "$f")
-  name=$(echo "$base" | sed -E 's/-(aligned-)?signed\.apk$//')
-  mv "$f" "output/$name.apk"
+  name=$(echo "$base" | sed -E 's/(-aligned)?-debugSigned\.apk$//; s/(-aligned)?-signed\.apk$//')
+  if [ "$name" != "$base" ]; then
+    mv "$f" "output/$name.apk"
+  fi
 done
+shopt -u nullglob
 
 (cd output && zip -q -r ../tmp/ichigo-patched.xapk *.apk)
 zip -q -j tmp/ichigo-patched.xapk work/xapk/manifest.json work/xapk/icon.png
