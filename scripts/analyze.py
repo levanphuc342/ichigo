@@ -1,79 +1,51 @@
 #!/usr/bin/env python3
-"""Recon pass 22: locate the literal label bytes in every APK and trace rk/b41."""
+"""Recon pass 23: find how subscription tier reaches the WebView UI / JS bridge."""
 import pathlib
 import re
-import subprocess
-import zipfile
 
-WORK = pathlib.Path("work")
-DEC = WORK / "dec"
+DEC = pathlib.Path("work/dec")
 SM = DEC / "smali"
 
-PHRASES = ["b\u1ecb kh\u00f3a", "kh\u00f3a", "kho\u00e1", "G\u00f3i 2", "g\u00f3i 2", "b\u1ecb kho\u00e1"]
-
-print("===== RAW SCAN all XAPK APKs for phrases (utf-8 + utf-16le) =====", flush=True)
-encs = [("utf8", lambda s: s.encode("utf-8")), ("utf16le", lambda s: s.encode("utf-16le"))]
-for apk in sorted((WORK / "xapk").glob("*.apk")):
-    try:
-        z = zipfile.ZipFile(apk)
-    except Exception as e:
-        print("skip", apk.name, e, flush=True)
-        continue
-    for info in z.infolist():
-        if info.file_size > 40_000_000:
+def dump_methods(fname, patterns=None):
+    p = SM / fname
+    if not p.exists():
+        print("missing", fname, flush=True)
+        return
+    t = p.read_text(encoding="utf-8", errors="ignore")
+    lines = t.splitlines()
+    print(f"\n===== {fname} methods =====", flush=True)
+    starts = [(i, l) for i, l in enumerate(lines) if l.startswith(".method ")]
+    for n, (i, l) in enumerate(starts):
+        end = starts[n + 1][0] if n + 1 < len(starts) else len(lines)
+        if patterns and not any(pat in l for pat in patterns):
             continue
-        data = z.read(info.filename)
-        for phrase in PHRASES:
-            for ename, fn in encs:
-                needle = fn(phrase)
-                pos = data.find(needle)
-                if pos >= 0:
-                    a = max(0, pos - 80)
-                    b = min(len(data), pos + 160)
-                    chunk = data[a:b]
-                    try:
-                        txt = chunk.decode("utf-8", errors="replace")
-                    except Exception:
-                        txt = repr(chunk)
-                    print(f"HIT apk={apk.name} entry={info.filename} phrase={phrase!r} enc={ename} off={pos} ctx={txt!r}", flush=True)
-                    break
+        print(f"\n--- {l.strip()} (line {i+1}-{end})", flush=True)
+        for k in range(i, end):
+            print(f"{k+1:5}: {lines[k].rstrip()[:240]}", flush=True)
 
-print("\n===== b41.smali full =====", flush=True)
-p = SM / "b41.smali"
-print(p.read_text(encoding="utf-8", errors="ignore")[:6000] if p.exists() else "missing", flush=True)
+for fname in ("gf0.smali", "ie.smali"):
+    dump_methods(fname, None if fname == "gf0.smali" else ["updateSubscriptionConfiguration", "a(", "b(", "<init>"])
 
-print("\n===== rk.smali methods list =====", flush=True)
-rk = (SM / "rk.smali").read_text(encoding="utf-8", errors="ignore")
-for m in re.finditer(r"^\.method.*$", rk, re.M):
-    ln = rk[:m.start()].count("\n") + 1
-    print(f"{ln}: {m.group(0)}", flush=True)
-
-print("\n===== rk.smali all const-string and field puts around model/tier =====", flush=True)
-rkl = rk.splitlines()
-for i, l in enumerate(rkl, 1):
-    if "const-string" in l:
-        print(f"{i:5}: {l.strip()[:220]}", flush=True)
-
-print("\n===== rk.smali lines 620-980 =====", flush=True)
-for i in range(619, min(980, len(rkl))):
-    print(f"{i+1:5}: {rkl[i]}", flush=True)
-
-print("\n===== ALL smali const-string with tier/lock/premium/g\u00f3i/kh\u00f3a =====", flush=True)
+print("\n===== search all smali for JavascriptInterface / addJavascriptInterface / subscriptionTier / localStorage / evaluateJavascript =====", flush=True)
+KEYS = ["JavascriptInterface", "addJavascriptInterface", "subscriptionTier", "localStorage", "evaluateJavascript", "setSubscriptionTier", "getSubscriptionTier", "NativeBridge", "window."]
 for f in sorted(SM.rglob("*.smali")):
     t = f.read_text(encoding="utf-8", errors="ignore")
-    for idx, line in enumerate(t.splitlines(), 1):
-        if "const-string" in line:
-            low = line.lower()
-            if any(k in low for k in ("tier", "lock", "premium", "khoa", "g\u00f3i", "g\u00f3i", "requires", "upgrade")):
-                print(f"{f.relative_to(SM)}:{idx}: {line.strip()[:220]}", flush=True)
+    hits = [(i, l) for i, l in enumerate(t.splitlines(), 1) if any(k in l for k in KEYS)]
+    if hits:
+        print("FILE", f.relative_to(SM), flush=True)
+        for i, l in hits[:60]:
+            print(f"  {i}: {l.strip()[:240]}", flush=True)
 
-print("\n===== m41.smali methods e f g h j k bodies =====", flush=True)
-m41 = (SM / "m41.smali").read_text(encoding="utf-8", errors="ignore")
-lines = m41.splitlines()
-starts = [(i, l) for i, l in enumerate(lines) if l.startswith(".method ")]
-for n, (i, l) in enumerate(starts):
-    if any(l.startswith(f".method public final {x}(") for x in ("e", "f", "g", "h", "j", "k")):
-        end = starts[n + 1][0] if n + 1 < len(starts) else len(lines)
-        print(f"\n--- {l.strip()} (line {i+1})", flush=True)
-        for k in range(i, min(end, i + 260)):
-            print(f"{k+1:5}: {lines[k].rstrip()[:220]}", flush=True)
+print("\n===== f9.smali around refreshTierFromServer / tier parsing =====", flush=True)
+f9 = (SM / "f9.smali").read_text(encoding="utf-8", errors="ignore").splitlines()
+for i, l in enumerate(f9):
+    if "refreshTierFromServer" in l or "updateSubscriptionConfiguration" in l or "Subscription tier changed" in l:
+        print(f"\n--- f9 line {i+1}: {l.strip()}", flush=True)
+        for k in range(max(0, i - 30), min(len(f9), i + 60)):
+            print(f"{k+1:5}: {f9[k].rstrip()[:240]}", flush=True)
+
+print("\n===== sx1.smali model list build from DTO =====", flush=True)
+sx = (SM / "sx1.smali").read_text(encoding="utf-8", errors="ignore").splitlines()
+for i, l in enumerate(sx, 1):
+    if 180 <= i <= 590:
+        print(f"{i:5}: {l.rstrip()[:240]}", flush=True)
