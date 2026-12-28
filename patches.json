@@ -1,65 +1,65 @@
 [
-  {
-    "file": "smali/com/ichigolabs/ichigo/models/SubscriptionConfiguration.smali",
-    "regex": true,
-    "count": "all",
-    "find": "\\.method public final getActiveTier\\(\\)Ljava/lang/String;[\\s\\S]*?\\.end method",
-    "replace": ".method public final getActiveTier()Ljava/lang/String;\n    .locals 1\n\n    const-string v0, \"tier-2\"\n\n    return-object v0\n.end method"
-  },
-  {
-    "file": "smali/com/ichigolabs/ichigo/models/SubscriptionConfiguration.smali",
-    "regex": true,
-    "count": "all",
-    "find": "\\.method public final getRenewalTier\\(\\)Ljava/lang/String;[\\s\\S]*?\\.end method",
-    "replace": ".method public final getRenewalTier()Ljava/lang/String;\n    .locals 1\n\n    const-string v0, \"tier-2\"\n\n    return-object v0\n.end method"
-  },
-  {
-    "file": "smali/com/ichigolabs/ichigo/models/User.smali",
-    "regex": true,
-    "count": "all",
-    "find": "\\.method public final getSubscriptionTier\\(\\)Ljava/lang/String;[\\s\\S]*?\\.end method",
-    "replace": ".method public final getSubscriptionTier()Ljava/lang/String;\n    .locals 1\n\n    const-string v0, \"tier-2\"\n\n    return-object v0\n.end method"
-  },
-  {
-    "file": "smali/com/ichigolabs/ichigo/api/MetricsResponse.smali",
-    "regex": true,
-    "count": "all",
-    "find": "\\.method public final getSubscriptionTier\\(\\)Ljava/lang/String;[\\s\\S]*?\\.end method",
-    "replace": ".method public final getSubscriptionTier()Ljava/lang/String;\n    .locals 1\n\n    const-string v0, \"tier-2\"\n\n    return-object v0\n.end method"
-  },
-  {
-    "file": "smali/e41.smali",
-    "regex": true,
-    "count": "all",
-    "find": "\\.method public static b\\(Lb41;Ld41;\\)Z[\\s\\S]*?\\.end method",
-    "replace": ".method public static b(Lb41;Ld41;)Z\n    .locals 1\n\n    const/4 v0, 0x1\n\n    return v0\n.end method"
-  },
-  {
-    "file": "smali/g41.smali",
-    "regex": true,
-    "count": "all",
-    "find": "invoke-static \\{v10, v8\\}, Le41;->b\\(Lb41;Ld41;\\)Z[\\s\\S]*?move-result v11",
-    "replace": "const/4 v11, 0x1"
-  },
-  {
-    "file": "smali/rk.smali",
-    "regex": true,
-    "count": "all",
-    "find": "invoke-static \\{v1, p0\\}, Le41;->b\\(Lb41;Ld41;\\)Z[\\s\\S]*?move-result p0",
-    "replace": "const/4 p0, 0x1"
-  },
-  {
-    "file": "smali/gf0.smali",
-    "regex": true,
-    "count": "all",
-    "find": "iget-object p0, p0, Lgf0;->e:Ljava/lang/String;",
-    "replace": "iget-object p0, p0, Lgf0;->e:Ljava/lang/String;\n\n    const-string p0, \"tier-2\""
-  },
-  {
-    "file": "smali/j52.smali",
-    "regex": true,
-    "count": "all",
-    "find": "invoke-virtual \\{p0\\}, Ljava/lang/StringBuilder;->toString\\(\\)Ljava/lang/String;",
-    "replace": "const-string v1, \";try{var s=Storage.prototype,si=s.setItem,gi=s.getItem;s.setItem=function(k,v){if(String(k)==='subscriptionTier')v='tier-2';return si.call(this,k,v)};s.getItem=function(k){if(String(k)==='subscriptionTier')return 'tier-2';return gi.call(this,k)};try{localStorage.setItem('subscriptionTier','tier-2')}catch(e){};try{Object.defineProperty(localStorage,'subscriptionTier',{get:function(){return 'tier-2'},set:function(v){},configurable:true})}catch(e){}}catch(e){}\"\n\n    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;\n\n    invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;"
-  }
+    {
+        "file":  "smali/com/ichigolabs/ichigo/models/SubscriptionConfiguration.smali",
+        "regex":  true,
+        "count":  "all",
+        "find":  "\\.method public final getActiveTier\\(\\)Ljava/lang/String;[\\s\\S]*?\\.end method",
+        "replace":  ".method public final getActiveTier()Ljava/lang/String;\n    .locals 1\n\n    const-string v0, \"tier-2\"\n\n    return-object v0\n.end method"
+    },
+    {
+        "file":  "smali/com/ichigolabs/ichigo/models/SubscriptionConfiguration.smali",
+        "regex":  true,
+        "count":  "all",
+        "find":  "\\.method public final getRenewalTier\\(\\)Ljava/lang/String;[\\s\\S]*?\\.end method",
+        "replace":  ".method public final getRenewalTier()Ljava/lang/String;\n    .locals 1\n\n    const-string v0, \"tier-2\"\n\n    return-object v0\n.end method"
+    },
+    {
+        "file":  "smali/com/ichigolabs/ichigo/models/User.smali",
+        "regex":  true,
+        "count":  "all",
+        "find":  "\\.method public final getSubscriptionTier\\(\\)Ljava/lang/String;[\\s\\S]*?\\.end method",
+        "replace":  ".method public final getSubscriptionTier()Ljava/lang/String;\n    .locals 1\n\n    const-string v0, \"tier-2\"\n\n    return-object v0\n.end method"
+    },
+    {
+        "file":  "smali/com/ichigolabs/ichigo/api/MetricsResponse.smali",
+        "regex":  true,
+        "count":  "all",
+        "find":  "\\.method public final getSubscriptionTier\\(\\)Ljava/lang/String;[\\s\\S]*?\\.end method",
+        "replace":  ".method public final getSubscriptionTier()Ljava/lang/String;\n    .locals 1\n\n    const-string v0, \"tier-2\"\n\n    return-object v0\n.end method"
+    },
+    {
+        "file":  "smali/e41.smali",
+        "regex":  true,
+        "count":  "all",
+        "find":  "\\.method public static b\\(Lb41;Ld41;\\)Z[\\s\\S]*?\\.end method",
+        "replace":  ".method public static b(Lb41;Ld41;)Z\n    .locals 1\n\n    const/4 v0, 0x1\n\n    return v0\n.end method"
+    },
+    {
+        "file":  "smali/g41.smali",
+        "regex":  true,
+        "count":  "all",
+        "find":  "invoke-static \\{v10, v8\\}, Le41;-\u003eb\\(Lb41;Ld41;\\)Z[\\s\\S]*?move-result v11",
+        "replace":  "const/4 v11, 0x1"
+    },
+    {
+        "file":  "smali/rk.smali",
+        "regex":  true,
+        "count":  "all",
+        "find":  "invoke-static \\{v1, p0\\}, Le41;-\u003eb\\(Lb41;Ld41;\\)Z[\\s\\S]*?move-result p0",
+        "replace":  "const/4 p0, 0x1"
+    },
+    {
+        "file":  "smali/gf0.smali",
+        "regex":  true,
+        "count":  "all",
+        "find":  "iget-object p0, p0, Lgf0;-\u003ee:Ljava/lang/String;",
+        "replace":  "iget-object p0, p0, Lgf0;-\u003ee:Ljava/lang/String;\n\n    const-string p0, \"tier-2\""
+    },
+    {
+        "file":  "smali/j52.smali",
+        "regex":  true,
+        "count":  "all",
+        "find":  "invoke-virtual \\{p0\\}, Ljava/lang/StringBuilder;-\u003etoString\\(\\)Ljava/lang/String;",
+        "replace":  "const-string v1, \";(function(){try{var F=window.fetch;if(F){window.fetch=function(){var a=arguments;return F.apply(this,a).then(function(r){try{var ct=(r.headers\u0026\u0026r.headers.get\u0026\u0026r.headers.get(\u0027content-type\u0027))||\u0027\u0027;if(ct.indexOf(\u0027json\u0027)\u003c0)return r;return r.clone().text().then(function(t){try{var j=JSON.parse(t),c=false;var fix=function(o){if(!o||typeof o!==\u0027object\u0027)return;if(Array.isArray(o)){for(var i=0;i\u003co.length;i++)fix(o[i]);return;}if(Object.prototype.hasOwnProperty.call(o,\u0027subscriptionTier\u0027)){o.subscriptionTier=\u0027tier-2\u0027;c=true;}if(Object.prototype.hasOwnProperty.call(o,\u0027subscription_tier\u0027)){o.subscription_tier=\u0027tier-2\u0027;c=true;}for(var k in o){if(k!==\u0027subscriptionTier\u0027\u0026\u0026k!==\u0027subscription_tier\u0027)fix(o[k]);}};fix(j);if(!c)return r;try{var h=new Headers(r.headers);h.delete(\u0027content-length\u0027);return new Response(JSON.stringify(j),{status:r.status,statusText:r.statusText,headers:h});}catch(e){return r;}}catch(e){return r;}}).catch(function(){return r;});}catch(e){return r;}});};}var SP=Storage.prototype,si=SP.setItem,gi=SP.getItem;var fv=function(k,v){k=String(k);if(k===\u0027subscriptionTier\u0027)return \u0027tier-2\u0027;if(k===\u0027user\u0027\u0026\u0026typeof v===\u0027string\u0027){try{var j=JSON.parse(v),c=false;var f=function(o){if(!o||typeof o!==\u0027object\u0027)return;if(Array.isArray(o)){for(var i=0;i\u003co.length;i++)f(o[i]);return;}if(Object.prototype.hasOwnProperty.call(o,\u0027subscriptionTier\u0027)){o.subscriptionTier=\u0027tier-2\u0027;c=true;}if(Object.prototype.hasOwnProperty.call(o,\u0027subscription_tier\u0027)){o.subscription_tier=\u0027tier-2\u0027;c=true;}for(var x in o){if(x!==\u0027subscriptionTier\u0027\u0026\u0026x!==\u0027subscription_tier\u0027)f(o[x]);}};f(j);if(c)return JSON.stringify(j);}catch(e){}}return v;};SP.setItem=function(k,v){return si.call(this,k,fv(k,v));};SP.getItem=function(k){var kk=String(k);var v=gi.call(this,kk);if(kk===\u0027subscriptionTier\u0027)return \u0027tier-2\u0027;if(v==null)return v;return fv(kk,v);};try{si.call(localStorage,\u0027subscriptionTier\u0027,\u0027tier-2\u0027);var u=gi.call(localStorage,\u0027user\u0027);if(u){var nu=fv(\u0027user\u0027,u);if(nu!==u)si.call(localStorage,\u0027user\u0027,nu);}}catch(e){}try{Object.defineProperty(localStorage,\u0027subscriptionTier\u0027,{get:function(){return \u0027tier-2\u0027;},set:function(v){},configurable:true});}catch(e){}}catch(e){}})();\"\n\n    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;-\u003eappend(Ljava/lang/String;)Ljava/lang/StringBuilder;\n\n    invoke-virtual {p0}, Ljava/lang/StringBuilder;-\u003etoString()Ljava/lang/String;"
+    }
 ]
