@@ -1,83 +1,79 @@
 #!/usr/bin/env python3
-"""Recon pass 21: trace exact label builder 'bị khóa: Gói 2' across smali + all resources."""
+"""Recon pass 22: locate the literal label bytes in every APK and trace rk/b41."""
 import pathlib
 import re
+import subprocess
+import zipfile
 
-ROOT = pathlib.Path("work/dec")
-SM_DIRS = sorted([p for p in ROOT.glob("smali*") if p.is_dir()])
-print("SMALI DIRS:", [p.name for p in SM_DIRS], flush=True)
+WORK = pathlib.Path("work")
+DEC = WORK / "dec"
+SM = DEC / "smali"
 
-def unescape(s: str) -> str:
-    def rep(m):
-        try:
-            return chr(int(m.group(1), 16))
-        except Exception:
-            return m.group(0)
-    return re.sub(r"\\u([0-9a-fA-F]{4})", rep, s)
+PHRASES = ["b\u1ecb kh\u00f3a", "kh\u00f3a", "kho\u00e1", "G\u00f3i 2", "g\u00f3i 2", "b\u1ecb kho\u00e1"]
 
-TERMS = ["khóa", "khoá", "bị khóa", "Bị khóa", "Gói ", "gói ", "b\u1ecb kh\u00f3a", "G\u00f3i 2"]
+print("===== RAW SCAN all XAPK APKs for phrases (utf-8 + utf-16le) =====", flush=True)
+encs = [("utf8", lambda s: s.encode("utf-8")), ("utf16le", lambda s: s.encode("utf-16le"))]
+for apk in sorted((WORK / "xapk").glob("*.apk")):
+    try:
+        z = zipfile.ZipFile(apk)
+    except Exception as e:
+        print("skip", apk.name, e, flush=True)
+        continue
+    for info in z.infolist():
+        if info.file_size > 40_000_000:
+            continue
+        data = z.read(info.filename)
+        for phrase in PHRASES:
+            for ename, fn in encs:
+                needle = fn(phrase)
+                pos = data.find(needle)
+                if pos >= 0:
+                    a = max(0, pos - 80)
+                    b = min(len(data), pos + 160)
+                    chunk = data[a:b]
+                    try:
+                        txt = chunk.decode("utf-8", errors="replace")
+                    except Exception:
+                        txt = repr(chunk)
+                    print(f"HIT apk={apk.name} entry={info.filename} phrase={phrase!r} enc={ename} off={pos} ctx={txt!r}", flush=True)
+                    break
 
-print("\n===== ALL RESOURCE FILES WITH TERMS (raw or unicode-escaped) =====", flush=True)
-res_hits = 0
-for base in list(ROOT.glob("res")) + list(pathlib.Path("work").glob("dec_*/res")):
-    for f in sorted(base.rglob("*.xml")):
-        t = f.read_text(encoding="utf-8", errors="ignore")
-        u = unescape(t)
-        if any(x in u for x in TERMS):
-            lines = t.splitlines()
-            for idx, line in enumerate(lines, 1):
-                ul = unescape(line)
-                if any(x in ul for x in TERMS):
-                    print(f"{f}:{idx}: {line.strip()[:260]}", flush=True)
-                    res_hits += 1
-                    if res_hits > 160:
-                        break
-        if res_hits > 160:
-            break
-    if res_hits > 160:
-        break
+print("\n===== b41.smali full =====", flush=True)
+p = SM / "b41.smali"
+print(p.read_text(encoding="utf-8", errors="ignore")[:6000] if p.exists() else "missing", flush=True)
 
-print("\n===== ALL SMALI FILES WITH TERMS IN const-string (raw/escaped) =====", flush=True)
-for sm in SM_DIRS:
-    for f in sorted(sm.rglob("*.smali")):
-        t = f.read_text(encoding="utf-8", errors="ignore")
-        for idx, line in enumerate(t.splitlines(), 1):
-            if "const-string" not in line:
-                continue
-            ul = unescape(line)
-            if any(x in ul for x in TERMS) or ("u1ecb" in line and "u00f3a" in line):
-                print(f"{f.relative_to(ROOT)}:{idx}: {ul.strip()[:240]}", flush=True)
+print("\n===== rk.smali methods list =====", flush=True)
+rk = (SM / "rk.smali").read_text(encoding="utf-8", errors="ignore")
+for m in re.finditer(r"^\.method.*$", rk, re.M):
+    ln = rk[:m.start()].count("\n") + 1
+    print(f"{ln}: {m.group(0)}", flush=True)
 
-print("\n===== g41.smali lines 1790-2165 =====", flush=True)
-g41 = (ROOT / "smali" / "g41.smali").read_text(encoding="utf-8", errors="ignore").splitlines()
-for i in range(1789, min(2165, len(g41))):
-    print(f"{i+1:5}: {g41[i]}", flush=True)
+print("\n===== rk.smali all const-string and field puts around model/tier =====", flush=True)
+rkl = rk.splitlines()
+for i, l in enumerate(rkl, 1):
+    if "const-string" in l:
+        print(f"{i:5}: {l.strip()[:220]}", flush=True)
 
-print("\n===== g41.smali ALL const-string with line numbers =====", flush=True)
-for i, l in enumerate(g41, 1):
-    if "const-string" in l or "Le41;->" in l:
-        print(f"{i:5}: {l.strip()[:240]}", flush=True)
+print("\n===== rk.smali lines 620-980 =====", flush=True)
+for i in range(619, min(980, len(rkl))):
+    print(f"{i+1:5}: {rkl[i]}", flush=True)
 
-print("\n===== d41.smali full =====", flush=True)
-p = ROOT / "smali" / "d41.smali"
-if p.exists():
-    print(p.read_text(encoding="utf-8", errors="ignore")[:6000], flush=True)
+print("\n===== ALL smali const-string with tier/lock/premium/g\u00f3i/kh\u00f3a =====", flush=True)
+for f in sorted(SM.rglob("*.smali")):
+    t = f.read_text(encoding="utf-8", errors="ignore")
+    for idx, line in enumerate(t.splitlines(), 1):
+        if "const-string" in line:
+            low = line.lower()
+            if any(k in low for k in ("tier", "lock", "premium", "khoa", "g\u00f3i", "g\u00f3i", "requires", "upgrade")):
+                print(f"{f.relative_to(SM)}:{idx}: {line.strip()[:220]}", flush=True)
 
-print("\n===== gj0.smali around us1/ts1 usages =====", flush=True)
-gj = (ROOT / "smali" / "gj0.smali").read_text(encoding="utf-8", errors="ignore").splitlines()
-for i, l in enumerate(gj):
-    if "Lus1;" in l or "Lts1;" in l:
-        print(f"--- gj0 line {i+1}: {l.strip()}", flush=True)
-        for k in range(max(0, i - 25), min(len(gj), i + 25)):
-            print(f"{k+1:5}: {gj[k].rstrip()[:240]}", flush=True)
-
-print("\n===== ALL smali files containing 'b\u1ecb kh\u00f3a' or 'kh\u00f3a: ' or 'kh\u00f3a:' raw OR unicode escape =====", flush=True)
-for sm in SM_DIRS:
-    for f in sorted(sm.rglob("*.smali")):
-        t = f.read_text(encoding="utf-8", errors="ignore")
-        if ("kh\u00f3a" in t) or ("kh\\u00f3a" in t) or ("kho\\u00e1" in t) or ("kh\\u00f3" in t):
-            print("FILE", f.relative_to(ROOT), flush=True)
-            for idx, line in enumerate(t.splitlines(), 1):
-                ul = unescape(line)
-                if "kh\u00f3a" in ul or "kho\u00e1" in ul or "kh\u00f3" in ul:
-                    print(f"  {idx}: {line.strip()[:240]}", flush=True)
+print("\n===== m41.smali methods e f g h j k bodies =====", flush=True)
+m41 = (SM / "m41.smali").read_text(encoding="utf-8", errors="ignore")
+lines = m41.splitlines()
+starts = [(i, l) for i, l in enumerate(lines) if l.startswith(".method ")]
+for n, (i, l) in enumerate(starts):
+    if any(l.startswith(f".method public final {x}(") for x in ("e", "f", "g", "h", "j", "k")):
+        end = starts[n + 1][0] if n + 1 < len(starts) else len(lines)
+        print(f"\n--- {l.strip()} (line {i+1})", flush=True)
+        for k in range(i, min(end, i + 260)):
+            print(f"{k+1:5}: {lines[k].rstrip()[:220]}", flush=True)
