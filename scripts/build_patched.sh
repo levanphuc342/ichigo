@@ -13,6 +13,16 @@ mkdir -p tmp output sign-in
 
 java -jar tools/apktool.jar b work/dec -o tmp/patched-unsigned.apk
 
+# verify the compiled dex actually carries the tier/lock patches
+rm -rf tmp/verify
+java -jar tools/apktool.jar d -f tmp/patched-unsigned.apk -o tmp/verify >/dev/null
+grep -A6 '^.method public static b(Lb41;Ld41;)Z' tmp/verify/smali/e41.smali | grep -q 'const/4 v0, 0x1'
+if grep -q 'Le41;->b(' tmp/verify/smali/g41.smali tmp/verify/smali/rk.smali; then
+  echo "verify failed: model lock call still in built dex" >&2
+  exit 1
+fi
+echo "ok   verify dex: e41.b=true, g41+rk lock calls removed"
+
 if command -v zipalign >/dev/null 2>&1; then
   ZIPALIGN=zipalign
 elif [ -n "${ANDROID_HOME:-}" ] && ls "$ANDROID_HOME"/build-tools/*/zipalign >/dev/null 2>&1; then
