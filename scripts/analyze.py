@@ -1,58 +1,49 @@
 #!/usr/bin/env python3
-"""Recon pass 18: hunt unicode-escaped lock label in all smali + full g41 model menu top."""
+"""Recon pass 19: us1/ts1 tier label usage + all b41/e41/rk label builders."""
 import pathlib
 import re
 
-ROOT = pathlib.Path(".")
-SM = ROOT / "work" / "dec" / "smali"
+SM = pathlib.Path("work/dec/smali")
 
-def unescape(s: str) -> str:
-    def rep(m):
-        try:
-            return chr(int(m.group(1), 16))
-        except Exception:
-            return m.group(0)
-    return re.sub(r"\\u([0-9a-fA-F]{4})", rep, s)
+def show_callers(cls: str, limit=40):
+    print(f"\n===== callers of L{cls}; =====")
+    hits = 0
+    for f in sorted(SM.rglob("*.smali")):
+        if f.stem == cls:
+            continue
+        t = f.read_text(encoding="utf-8", errors="ignore")
+        if f"L{cls};" in t:
+            print(" FILE", f.relative_to(SM))
+            for i, l in enumerate(t.splitlines(), 1):
+                if f"L{cls};" in l:
+                    print(f"   {i}: {l.strip()[:200]}")
+                    hits += 1
+                    if hits > limit:
+                        return
 
-print("===== SMALI with decoded unicode containing khoa/goi =====")
+show_callers("us1")
+show_callers("ts1")
+show_callers("b41", 80)
+show_callers("e41", 80)
+
+print("\n===== us1.smali full =====")
+p = SM / "us1.smali"
+print(p.read_text(encoding="utf-8", errors="ignore")[:8000] if p.exists() else "missing")
+
+print("\n===== rk.smali around subscription_tier/models =====")
+t = (SM / "rk.smali").read_text(encoding="utf-8", errors="ignore").splitlines()
+for i, l in enumerate(t):
+    if "subscription_tier" in l or "Le41;" in l or "Lb41;" in l or "TranslationModelDto" in l:
+        s, e = max(0, i - 8), min(len(t) - 1, i + 10)
+        print(f"\n--- rk line {i+1}: {l.strip()}")
+        for k in range(s, e + 1):
+            print(f"{k+1:5}: {t[k].rstrip()[:200]}")
+
+print("\n===== ALL smali referencing Ld41; outside known =====")
+known = {"d41.smali", "e41.smali", "b41.smali", "a41.smali", "rk.smali", "g41.smali", "sx1.smali"}
 for f in sorted(SM.rglob("*.smali")):
+    if f.name in known:
+        continue
     t = f.read_text(encoding="utf-8", errors="ignore")
-    if "kh\u00f3a" in t or "kho\u00e1" in t or "g\u00f3i" in t or "b\u1ecb" in t:
-        print("raw-utf8:", f.relative_to(SM))
-    if "\\u" in t:
-        u = unescape(t)
-        if any(k in u for k in ("kh\u00f3a", "kho\u00e1", "g\u00f3i", "G\u00f3i", "b\u1ecb kh")):
-            print("escaped:", f.relative_to(SM))
-            for i, line in enumerate(t.splitlines(), 1):
-                ul = unescape(line)
-                if any(k in ul for k in ("kh\u00f3a", "kho\u00e1", "g\u00f3i", "G\u00f3i", "b\u1ecb kh")):
-                    print(f"  {i}: {ul.strip()[:200]}")
-
-print("\n===== SMALI referencing tier_pro_title id 0x7f0f0104 / tier_basic 0x7f0f00fa / subscription_lock =====")
-ids = ["7f0f0104", "7f0f00fa", "7f0f00ff"]
-for f in sorted(SM.rglob("*.smali")):
-    t = f.read_text(encoding="utf-8", errors="ignore")
-    low = t.lower()
-    for x in ids:
-        if x in low:
-            print(f"  {f.relative_to(SM)} -> {x}")
-
-print("\n===== g41.smali lines 1-160 (model menu top, maybe label built before branch) =====")
-lines = (SM / "g41.smali").read_text(encoding="utf-8", errors="ignore").splitlines()
-# find switch case model section: locate line with translation_model
-idx = next(i for i, l in enumerate(lines) if "translation_model" in l)
-print("translation_model at line", idx + 1)
-for k in range(max(0, idx - 260), idx + 1):
-    print(f"{k+1:5}: {lines[k].rstrip()}")
-
-print("\n===== ALL smali files with string 'subscription_tier' =====")
-for f in sorted(SM.rglob("*.smali")):
-    t = f.read_text(encoding="utf-8", errors="ignore")
-    if '"subscription_tier"' in t:
-        print(" ", f.relative_to(SM))
-
-print("\n===== ALL smali files with 'translation_model' =====")
-for f in sorted(SM.rglob("*.smali")):
-    t = f.read_text(encoding="utf-8", errors="ignore")
-    if '"translation_model"' in t:
+    if "Ld41;" in t or "d41;" in t:
         print(" ", f.relative_to(SM))
