@@ -1,51 +1,46 @@
 #!/usr/bin/env python3
-"""Recon pass 23: find how subscription tier reaches the WebView UI / JS bridge."""
+"""Recon pass 24: tier flow from /metrics to WebView localStorage, callers and initial injection."""
 import pathlib
 import re
 
-DEC = pathlib.Path("work/dec")
-SM = DEC / "smali"
+SM = pathlib.Path("work/dec/smali")
 
-def dump_methods(fname, patterns=None):
-    p = SM / fname
-    if not p.exists():
-        print("missing", fname, flush=True)
-        return
-    t = p.read_text(encoding="utf-8", errors="ignore")
-    lines = t.splitlines()
-    print(f"\n===== {fname} methods =====", flush=True)
-    starts = [(i, l) for i, l in enumerate(lines) if l.startswith(".method ")]
-    for n, (i, l) in enumerate(starts):
-        end = starts[n + 1][0] if n + 1 < len(starts) else len(lines)
-        if patterns and not any(pat in l for pat in patterns):
+def show_lines(rel, start, end, maxlen=240):
+    p = SM / rel
+    lines = p.read_text(encoding="utf-8", errors="ignore").splitlines()
+    print(f"\n===== {rel} lines {start}-{end} =====", flush=True)
+    for i in range(max(0, start - 1), min(len(lines), end)):
+        print(f"{i+1:5}: {lines[i].rstrip()[:maxlen]}", flush=True)
+
+def find_xrefs(symbol, exclude=()):
+    print(f"\n===== xrefs {symbol} =====", flush=True)
+    for f in sorted(SM.rglob("*.smali")):
+        if f.name in exclude:
             continue
-        print(f"\n--- {l.strip()} (line {i+1}-{end})", flush=True)
-        for k in range(i, end):
-            print(f"{k+1:5}: {lines[k].rstrip()[:240]}", flush=True)
+        t = f.read_text(encoding="utf-8", errors="ignore")
+        if symbol in t:
+            hits = [(i, l.strip()) for i, l in enumerate(t.splitlines(), 1) if symbol in l]
+            print(f"FILE {f.relative_to(SM)}", flush=True)
+            for i, l in hits[:40]:
+                print(f"  {i}: {l[:240]}", flush=True)
 
-for fname in ("gf0.smali", "ie.smali"):
-    dump_methods(fname, None if fname == "gf0.smali" else ["updateSubscriptionConfiguration", "a(", "b(", "<init>"])
+find_xrefs("Lgf0;")
+find_xrefs("Lj52;->")
+find_xrefs("getSubscriptionTier")
+find_xrefs("getActiveTier")
+find_xrefs("getRenewalTier")
 
-print("\n===== search all smali for JavascriptInterface / addJavascriptInterface / subscriptionTier / localStorage / evaluateJavascript =====", flush=True)
-KEYS = ["JavascriptInterface", "addJavascriptInterface", "subscriptionTier", "localStorage", "evaluateJavascript", "setSubscriptionTier", "getSubscriptionTier", "NativeBridge", "window."]
-for f in sorted(SM.rglob("*.smali")):
-    t = f.read_text(encoding="utf-8", errors="ignore")
-    hits = [(i, l) for i, l in enumerate(t.splitlines(), 1) if any(k in l for k in KEYS)]
-    if hits:
-        print("FILE", f.relative_to(SM), flush=True)
-        for i, l in hits[:60]:
-            print(f"  {i}: {l.strip()[:240]}", flush=True)
+print("\n===== ie.smali methods =====", flush=True)
+ie = (SM / "ie.smali").read_text(encoding="utf-8", errors="ignore")
+for m in re.finditer(r"^\.method.*$", ie, re.M):
+    print(f"{ie[:m.start()].count(chr(10))+1}: {m.group(0)}", flush=True)
 
-print("\n===== f9.smali around refreshTierFromServer / tier parsing =====", flush=True)
-f9 = (SM / "f9.smali").read_text(encoding="utf-8", errors="ignore").splitlines()
-for i, l in enumerate(f9):
-    if "refreshTierFromServer" in l or "updateSubscriptionConfiguration" in l or "Subscription tier changed" in l:
-        print(f"\n--- f9 line {i+1}: {l.strip()}", flush=True)
-        for k in range(max(0, i - 30), min(len(f9), i + 60)):
-            print(f"{k+1:5}: {f9[k].rstrip()[:240]}", flush=True)
+show_lines("j52.smali", 1, 260)
+show_lines("s41.smali", 1, 240)
+show_lines("f9.smali", 7620, 7990)
+show_lines("f9.smali", 8680, 8780)
 
-print("\n===== sx1.smali model list build from DTO =====", flush=True)
-sx = (SM / "sx1.smali").read_text(encoding="utf-8", errors="ignore").splitlines()
-for i, l in enumerate(sx, 1):
-    if 180 <= i <= 590:
-        print(f"{i:5}: {l.rstrip()[:240]}", flush=True)
+print("\n===== gf0.smali full =====", flush=True)
+g = (SM / "gf0.smali").read_text(encoding="utf-8", errors="ignore").splitlines()
+for i, l in enumerate(g[:210], 1):
+    print(f"{i:5}: {l.rstrip()[:240]}", flush=True)
