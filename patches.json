@@ -1,0 +1,23 @@
+[
+  {
+    "file": "smali/com/ichigolabs/ichigo/models/SubscriptionConfiguration.smali",
+    "regex": true,
+    "count": "all",
+    "find": "\\.method public final getActiveTier\\(\\)Ljava/lang/String;[\\s\\S]*?\\.end method",
+    "replace": ".method public final getActiveTier()Ljava/lang/String;\n    .locals 1\n\n    const-string v0, \"tier-2\"\n\n    return-object v0\n.end method"
+  },
+  {
+    "file": "smali/com/ichigolabs/ichigo/models/SubscriptionConfiguration.smali",
+    "regex": true,
+    "count": "all",
+    "find": "\\.method public final getRenewalTier\\(\\)Ljava/lang/String;[\\s\\S]*?\\.end method",
+    "replace": ".method public final getRenewalTier()Ljava/lang/String;\n    .locals 1\n\n    const-string v0, \"tier-2\"\n\n    return-object v0\n.end method"
+  },
+  {
+    "file": "smali/com/ichigolabs/ichigo/models/User.smali",
+    "regex": true,
+    "count": "all",
+    "find": "\\.method public final getSubscriptionTier\\(\\)Ljava/lang/String;[\\s\\S]*?\\.end method",
+    "replace": ".method public final getSubscriptionTier()Ljava/lang/String;\n    .locals 1\n\n    const-string v0, \"tier-2\"\n\n    return-object v0\n.end method"
+  }
+]
