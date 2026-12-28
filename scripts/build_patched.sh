@@ -21,7 +21,10 @@ if grep -q 'Le41;->b(' tmp/verify/smali/g41.smali tmp/verify/smali/rk.smali; the
   echo "verify failed: model lock call still in built dex" >&2
   exit 1
 fi
-echo "ok   verify dex: e41.b=true, g41+rk lock calls removed"
+grep -A6 '^.method public final getSubscriptionTier()Ljava/lang/String;' tmp/verify/smali/com/ichigolabs/ichigo/api/MetricsResponse.smali | grep -q 'tier-2'
+grep -q 'const-string p0, "tier-2"' tmp/verify/smali/gf0.smali
+grep -q "Storage.prototype" tmp/verify/smali/j52.smali
+echo "ok   verify dex: tier-2 getters + metrics DTO, e41.b=true, g41+rk lock removed, webview tier forced"
 
 if command -v zipalign >/dev/null 2>&1; then
   ZIPALIGN=zipalign
