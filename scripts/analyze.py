@@ -1,74 +1,64 @@
 #!/usr/bin/env python3
-"""Recon pass 11: Vietnamese strings live in split config.vi.apk. Decode it, map lock label -> resource -> smali users."""
+"""Recon pass 12: find where the model picker decides a model is locked."""
 import pathlib
 import re
-import subprocess
 
 ROOT = pathlib.Path(".")
-JAVA = "java"
-APKTOOL = ROOT / "tools" / "apktool.jar"
-VI_APK = ROOT / "work" / "xapk" / "config.vi.apk"
-VI_OUT = ROOT / "work" / "dec_vi"
-
-if not VI_OUT.exists():
-    res = subprocess.run([JAVA, "-jar", str(APKTOOL), "d", "-f", str(VI_APK), "-o", str(VI_OUT)],
-                         capture_output=True, text=True)
-    print("decode vi rc=", res.returncode)
-    print(res.stderr[-1500:])
-
-print("\n===== VI STRINGS WITH LOCK / GOI =====")
-names = []
-vi_dir = VI_OUT / "res"
-for sf in sorted(vi_dir.glob("values*/strings.xml")):
-    print("file:", sf.relative_to(VI_OUT))
-    for line in sf.read_text(encoding="utf-8", errors="ignore").splitlines():
-        low = line.lower()
-        if any(k in low for k in ("khóa", "khoá", "gói", "locked")):
-            print(f"  {line.strip()[:220]}")
-            m = re.search(r'name="([^"]+)"', line)
-            if m:
-                names.append(m.group(1))
-
-print("names:", names)
-
-print("\n===== BASE STRINGS FOR THESE NAMES + IDS =====")
 DEC = ROOT / "work" / "dec"
-base_strings = {}
-for sf in sorted((DEC / "res").glob("values/strings.xml")):
-    for line in sf.read_text(encoding="utf-8", errors="ignore").splitlines():
-        m = re.search(r'name="([^"]+)"', line)
-        if m and m.group(1) in names:
-            base_strings[m.group(1)] = line.strip()
-            print("  base:", line.strip()[:220])
-
-ids = {}
-pub = DEC / "res" / "values" / "public.xml"
-if pub.exists():
-    for line in pub.read_text(encoding="utf-8", errors="ignore").splitlines():
-        m = re.search(r'type="string"\s+name="([^"]+)"\s+id="(0x[0-9a-f]+)"', line)
-        if m and m.group(1) in names:
-            ids[m.group(1)] = m.group(2)
-            print("  id:", m.group(1), m.group(2))
-else:
-    print("no public.xml")
-
-print("\n===== SMALI USING THESE IDS =====")
-SM = DEC / "smali"
-for name, idhex in ids.items():
-    print("--", name, idhex)
-    pat = re.compile(re.escape(idhex), re.I)
-    for f in sorted(SM.rglob("*.smali")):
-        t = f.read_text(encoding="utf-8", errors="ignore")
-        if pat.search(t):
-            print("  ", f.relative_to(SM))
-
-print("\n===== JADX SOURCES WITH R.string NAME =====")
+VI = ROOT / "work" / "dec_vi"
 SRC = ROOT / "work" / "jadx" / "sources"
-for name in names:
-    print("--", name)
-    for f in sorted(SRC.rglob("*.java")):
-        t = f.read_text(encoding="utf-8", errors="ignore")
-        if name in t:
-            for i, line in enumerate(t.splitlines(), 1):
-                if name in line:
-                    print(f"  {f.relative_to(SRC)}:{i}: {line.strip()[:200]}")
+
+print("===== BASE STRINGS: lock / tier / model =====")
+for line in (DEC / "res" / "values" / "strings.xml").read_text(encoding="utf-8", errors="ignore").splitlines():
+    low = line.lower()
+    if ("lock" in low or "tier" in low or "model" in low) and "string name" in low:
+        print(" ", line.strip()[:240])
+
+print("\n===== VI STRINGS: bi khoa / goi =====")
+vi_hits = []
+for line in (VI / "res" / "values-vi" / "strings.xml").read_text(encoding="utf-8", errors="ignore").splitlines():
+    low = line.lower()
+    if any(k in low for k in ("kh\u00f3a", "kho\u00e1", "b\u1ecb", "g\u00f3i")):
+        print(" ", line.strip()[:240])
+        m = re.search(r'name="([^"]+)"', line)
+        if m:
+            vi_hits.append(m.group(1))
+
+print("\nvi hit names:", vi_hits)
+
+print("\n===== SMALI: TranslationModelDto users (non serializer) =====")
+SM = DEC / "smali"
+users = []
+for p in sorted(SM.rglob("*.smali")):
+    if "TranslationModelDto" in p.name or "serializer" in p.name.lower():
+        continue
+    t = p.read_text(encoding="utf-8", errors="ignore")
+    if "TranslationModelDto" in t:
+        users.append((p, t))
+        print(" ", p.relative_to(SM))
+        for ln in t.splitlines():
+            if "TranslationModelDto" in ln:
+                print("      ", ln.strip()[:200])
+
+print("\n===== SMALI: d41 enum usage (getTier / tier checks) =====")
+for p in sorted(SM.rglob("*.smali")):
+    t = p.read_text(encoding="utf-8", errors="ignore")
+    if "Ld41;" in t and p.name not in ("d41.smali", "e41.smali", "b41.smali", "a41.smali", "rk.smali"):
+        rel = str(p.relative_to(SM))
+        lines = [l.strip() for l in t.splitlines() if "Ld41;" in l or "d41->" in l]
+        print(f"-- {rel} ({len(lines)} lines)")
+        for l in lines[:25]:
+            print("     ", l[:200])
+
+print("\n===== JADX: b41 / d41 / rk / model picker sources =====")
+for rel in ("defpackage/b41.java", "defpackage/d41.java", "defpackage/rk.java"):
+    p = SRC / rel
+    print(f"\n----- {rel} exists={p.exists()} -----")
+    if p.exists():
+        print(p.read_text(encoding="utf-8", errors="ignore")[:6000])
+
+print("\n===== JADX files whose name starts with a41/ model list =====")
+for p in sorted(SRC.rglob("*.java")):
+    nm = p.name.lower()
+    if any(k in nm for k in ("modelpicker", "modelselect", "modeladapter", "modelitem", "modeloption")):
+        print(" ", p.relative_to(SRC))
