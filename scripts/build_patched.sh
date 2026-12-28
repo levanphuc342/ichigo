@@ -24,6 +24,7 @@ fi
 grep -A6 '^.method public final getSubscriptionTier()Ljava/lang/String;' tmp/verify/smali/com/ichigolabs/ichigo/api/MetricsResponse.smali | grep -q 'tier-2'
 grep -q 'const-string p0, "tier-2"' tmp/verify/smali/gf0.smali
 grep -q "Storage.prototype" tmp/verify/smali/j52.smali
+grep -q "remainingUploadLimit" tmp/verify/smali/j52.smali
 echo "ok   verify dex: tier-2 getters + metrics DTO, e41.b=true, g41+rk lock removed, webview tier forced"
 
 if command -v zipalign >/dev/null 2>&1; then
