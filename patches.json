@@ -19,5 +19,12 @@
     "count": "all",
     "find": "\\.method public final getSubscriptionTier\\(\\)Ljava/lang/String;[\\s\\S]*?\\.end method",
     "replace": ".method public final getSubscriptionTier()Ljava/lang/String;\n    .locals 1\n\n    const-string v0, \"tier-2\"\n\n    return-object v0\n.end method"
+  },
+  {
+    "file": "smali/e41.smali",
+    "regex": true,
+    "count": "all",
+    "find": "\\.method public static b\\(Lb41;Ld41;\\)Z[\\s\\S]*?\\.end method",
+    "replace": ".method public static b(Lb41;Ld41;)Z\n    .locals 1\n\n    const/4 v0, 0x1\n\n    return v0\n.end method"
   }
 ]
