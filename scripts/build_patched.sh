@@ -3,7 +3,9 @@ set -euo pipefail
 
 python3 scripts/patch_smali.py patches.json
 
-mkdir -p tmp output
+rm -rf tmp output sign-in
+mkdir -p tmp output sign-in
+
 java -jar tools/apktool.jar b work/dec -o tmp/patched-unsigned.apk
 
 if command -v zipalign >/dev/null 2>&1; then
@@ -15,11 +17,23 @@ else
   exit 1
 fi
 
-"$ZIPALIGN" -f 4 tmp/patched-unsigned.apk tmp/patched-aligned.apk
+"$ZIPALIGN" -f 4 tmp/patched-unsigned.apk sign-in/com.ichigoreadermobile.apk
+
+cp work/xapk/config.*.apk sign-in/
 
 java -jar tools/uber-apk-signer.jar \
-  --apks tmp/patched-aligned.apk \
+  --apks sign-in \
   --out output \
   --allowResign
 
+for f in output/*-signed.apk; do
+  base=$(basename "$f")
+  name=$(echo "$base" | sed -E 's/-(aligned-)?signed\.apk$//')
+  mv "$f" "output/$name.apk"
+done
+
+(cd output && zip -q -r ../tmp/ichigo-patched.xapk *.apk)
+zip -q -j tmp/ichigo-patched.xapk work/xapk/manifest.json work/xapk/icon.png
+
 ls -la output
+ls -la tmp/ichigo-patched.xapk
