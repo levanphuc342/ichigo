@@ -3,6 +3,11 @@ set -euo pipefail
 
 python3 scripts/patch_smali.py patches.json
 
+# apktool 2.9.3 framework predates API 36 android:defaultLocale; drop it from generated locale configs
+while IFS= read -r f; do
+  sed -i -E 's/[[:space:]]android:defaultLocale="[^"]*"//g' "$f"
+done < <(grep -rl "android:defaultLocale" work/dec/res || true)
+
 rm -rf tmp output sign-in
 mkdir -p tmp output sign-in
 
