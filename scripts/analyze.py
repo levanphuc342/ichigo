@@ -1,10 +1,27 @@
 #!/usr/bin/env python3
-"""Recon pass 3: read billing api + locate every tier check in the app."""
+"""Recon pass 4: decompile once, read billing api + every tier check."""
 import pathlib
 import re
+import subprocess
 
-SRC = pathlib.Path("work/jadx/sources")
-DEC = pathlib.Path("work/dec")
+ROOT = pathlib.Path(".")
+JADX = ROOT / "tools" / "jadx" / "bin" / "jadx"
+APK = ROOT / "work" / "xapk" / "com.ichigoreadermobile.apk"
+OUT = ROOT / "work" / "jadx"
+SRC = OUT / "sources"
+
+if not SRC.is_dir():
+    res = subprocess.run(
+        [str(JADX), "-d", str(OUT), "--no-res", "-j", "2", str(APK)],
+        capture_output=True, text=True,
+    )
+    print("jadx rc=", res.returncode)
+    if not SRC.is_dir():
+        print(res.stdout[-3000:])
+        print(res.stderr[-3000:])
+        raise SystemExit(1)
+
+print("sources dir exists:", SRC.is_dir())
 
 
 def show(rel: str, limit: int = 16000) -> None:
@@ -21,7 +38,7 @@ print("\n===== TIER + SUBSCRIPTION CALL SITES =====")
 pat = re.compile(
     r"getActiveTier\(\)|getRenewalTier\(\)|getSubscription\(\)|activeTier|renewalTier|"
     r"isSubscribed|hasSubscription|entitlement|getSubscriptionTier|"
-    r"getShowManageSubscription|getShowExtensionPrompt|SubscriptionConfiguration",
+    r"getShowManageSubscription|getShowExtensionPrompt",
 )
 skip = ("models/SubscriptionConfiguration", "models/UserConfiguration", "api/GoogleSyncResponse")
 hits = 0
@@ -38,10 +55,3 @@ for p in sorted(SRC.rglob("*.java")):
                 print("... truncated")
                 raise SystemExit(0)
 print("tier hits:", hits)
-
-print("\n===== TIER STRINGS IN RESOURCES =====")
-for sf in DEC.glob("res/values*/strings.xml"):
-    for line in sf.read_text(encoding="utf-8", errors="ignore").splitlines():
-        low = line.lower()
-        if any(k in low for k in ("tier", "premium", "subscribe", "subscription", "free", "pro ")):
-            print(f"{sf.name}: {line.strip()[:200]}")
