@@ -1,0 +1,66 @@
+name: crack
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "recon | build"
+        default: "recon"
+        required: true
+
+jobs:
+  crack:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Cache tools
+        uses: actions/cache@v4
+        with:
+          path: tools
+          key: tools-apktool-2.9.3-jadx-1.5.1
+
+      - name: Fetch tools
+        run: |
+          mkdir -p tools
+          [ -f tools/apktool.jar ] || curl -fsSL -o tools/apktool.jar \
+            https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar
+          if [ ! -x tools/jadx/bin/jadx ]; then
+            curl -fsSL -o tools/jadx.zip \
+              https://github.com/skylot/jadx/releases/download/v1.5.1/jadx-1.5.1.zip
+            rm -rf tools/jadx && mkdir -p tools/jadx
+            unzip -q tools/jadx.zip -d tools/jadx
+          fi
+          ls -la tools
+
+      - name: Unpack XAPK
+        run: |
+          rm -rf work && mkdir -p work/xapk
+          unzip -q "Manga_Translator___Ichigo_2.0.86.1_APKPure.xapk" -d work/xapk
+          ls work/xapk | head -40
+
+      - name: Decode base APK
+        run: |
+          java -jar tools/apktool.jar d -f work/xapk/com.ichigoreadermobile.apk -o work/dec
+
+      - name: Recon
+        if: ${{ github.event.inputs.mode == 'recon' }}
+        run: python3 scripts/analyze.py
+
+      - name: Build patched APK
+        if: ${{ github.event.inputs.mode == 'build' }}
+        run: bash scripts/build_patched.sh
+
+      - name: Upload patched APK
+        if: ${{ github.event.inputs.mode == 'build' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: patched-apk
+          path: output/*.apk
+          if-no-files-found: error
