@@ -26,5 +26,19 @@
     "count": "all",
     "find": "\\.method public static b\\(Lb41;Ld41;\\)Z[\\s\\S]*?\\.end method",
     "replace": ".method public static b(Lb41;Ld41;)Z\n    .locals 1\n\n    const/4 v0, 0x1\n\n    return v0\n.end method"
+  },
+  {
+    "file": "smali/g41.smali",
+    "regex": true,
+    "count": "all",
+    "find": "invoke-static \\{v10, v8\\}, Le41;->b\\(Lb41;Ld41;\\)Z[\\s\\S]*?move-result v11",
+    "replace": "const/4 v11, 0x1"
+  },
+  {
+    "file": "smali/rk.smali",
+    "regex": true,
+    "count": "all",
+    "find": "invoke-static \\{v1, p0\\}, Le41;->b\\(Lb41;Ld41;\\)Z[\\s\\S]*?move-result p0",
+    "replace": "const/4 p0, 0x1"
   }
 ]
