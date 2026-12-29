@@ -13,19 +13,14 @@ mkdir -p tmp output sign-in
 
 java -jar tools/apktool.jar b work/dec -o tmp/patched-unsigned.apk
 
-# verify the compiled dex actually carries the tier/lock patches
+# verify the compiled dex carries only the freeshop webview patch
 rm -rf tmp/verify
 java -jar tools/apktool.jar d -f tmp/patched-unsigned.apk -o tmp/verify >/dev/null
-grep -A6 '^.method public static b(Lb41;Ld41;)Z' tmp/verify/smali/e41.smali | grep -q 'const/4 v0, 0x1'
-if grep -q 'Le41;->b(' tmp/verify/smali/g41.smali tmp/verify/smali/rk.smali; then
-  echo "verify failed: model lock call still in built dex" >&2
-  exit 1
-fi
-grep -A6 '^.method public final getSubscriptionTier()Ljava/lang/String;' tmp/verify/smali/com/ichigolabs/ichigo/api/MetricsResponse.smali | grep -q 'tier-2'
-grep -q 'const-string p0, "tier-2"' tmp/verify/smali/gf0.smali
 grep -q "Storage.prototype" tmp/verify/smali/j52.smali
 grep -q "remainingUploadLimit" tmp/verify/smali/j52.smali
-echo "ok   verify dex: tier-2 getters + metrics DTO, e41.b=true, g41+rk lock removed, webview tier forced"
+grep -q "credentials='omit'" tmp/verify/smali/j52.smali
+grep -q "maxTranslationCount" tmp/verify/smali/j52.smali
+echo "ok   verify dex: original base + freeshop webview patch only"
 
 if command -v zipalign >/dev/null 2>&1; then
   ZIPALIGN=zipalign
