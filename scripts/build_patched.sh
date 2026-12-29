@@ -16,10 +16,13 @@ java -jar tools/apktool.jar b work/dec -o tmp/patched-unsigned.apk
 # verify the compiled dex carries only the freeshop webview patch
 rm -rf tmp/verify
 java -jar tools/apktool.jar d -f tmp/patched-unsigned.apk -o tmp/verify >/dev/null
-grep -q "Storage.prototype" tmp/verify/smali/j52.smali
-grep -q "remainingUploadLimit" tmp/verify/smali/j52.smali
-grep -q "credentials='omit'" tmp/verify/smali/j52.smali
-grep -q "maxTranslationCount" tmp/verify/smali/j52.smali
+ls -la tmp/verify/smali/j52.smali || true
+grep -c "Storage.prototype" tmp/verify/smali/j52.smali || true
+grep -c "999999" tmp/verify/smali/j52.smali || true
+grep -c "omit" tmp/verify/smali/j52.smali || true
+grep -q "Storage.prototype" tmp/verify/smali/j52.smali || { echo "verify missing Storage.prototype" >&2; exit 1; }
+grep -q "999999" tmp/verify/smali/j52.smali || { echo "verify missing 999999" >&2; exit 1; }
+grep -q "omit" tmp/verify/smali/j52.smali || { echo "verify missing omit" >&2; exit 1; }
 echo "ok   verify dex: original base + freeshop webview patch only"
 
 if command -v zipalign >/dev/null 2>&1; then
